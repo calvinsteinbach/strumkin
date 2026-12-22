@@ -19,7 +19,7 @@ The interface is in German on German devices and in English everywhere else, inc
 
 ## Run it
 
-Everything lives in `index.html`, with no build step or dependencies (fonts load from Google Fonts).
+The app lives in `index.html`, with no build step or dependencies. `manifest.webmanifest` and `sw.js` make it installable and let it run offline. The bundled fonts, Figtree and Grandstander, are under the SIL Open Font License.
 
 ```sh
 python3 -m http.server 8000

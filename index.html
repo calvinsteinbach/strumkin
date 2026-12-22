@@ -4,9 +4,16 @@
 <meta charset="utf-8">
 <title>Strumkin</title>
 <meta name="claude:search" content="A cute guitar and ukulele tuner in English and German. A drawn guitar or ukulele with a face, arms and legs leans like a needle until the string is in tune, and dances to the music you play. Uses the microphone and plays reference tones. Niedliches Stimmgerät für Gitarre und Ukulele, instrument tuner, chromatic tuner, dancing character.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Grandstander:wght@700;900&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#a9dcf0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Strumkin">
 <style>
+@font-face{font-family:"Figtree";src:url("fonts/figtree.woff2") format("woff2");font-weight:500 700;font-display:swap}
+@font-face{font-family:"Grandstander";src:url("fonts/grandstander.woff2") format("woff2");font-weight:700 900;font-display:swap}
 /* Layout: Himmel mit Skalenbogen, davor die Figur als Nadel; der Hügel, auf dem sie steht, ist das Bedienfeld. */
 :root{
   --sky:#a9dcf0; --hill:#2f7f79; --hill-deep:#1f625e; --ink:#33203a;
@@ -28,7 +35,7 @@ button,select{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:ma
 
 .stage{flex:1;min-height:0;position:relative;background:var(--sky);transition:background .5s;overflow:hidden;display:flex;flex-direction:column}
 .stage::after{content:"";position:absolute;left:50%;bottom:-1px;width:max(150%,900px);height:15%;transform:translateX(-50%);background:var(--hill);border-radius:50% 50% 0 0/100% 100% 0 0;transition:background .5s}
-.top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px 0}
+.top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 0}
 h1{font:900 27px/1 var(--display);margin:0;letter-spacing:-.02em;padding-top:5px}
 .switch{display:flex;gap:4px;background:rgb(255 255 255/.5);padding:4px;border-radius:99px}
 .switch button{background:none;border-radius:99px;min-height:40px;padding:0 14px;font-weight:700}
@@ -125,7 +132,7 @@ const TEXT = {
     danceHello:["Spiel was, ich tanze!", "Mikro an und loslegen."], ready:"Ich bin bereit!", louder:"Je lauter du spielst, desto wilder tanze ich.",
     moves:["Links, rechts!", "Und hüpfen!", "Bein hoch!", "Und drehen!"],
     noMic:["Kein Mikro gefunden", "Schließ eins an oder nutze die Töne zum Vergleichen."],
-    denied:["Ich darf nicht zuhören", "Erlaube das Mikro. In der Claude-App geht es nicht, öffne den Link dann in Safari."]},
+    denied:["Ich darf nicht zuhören", window.claude ? "Erlaube das Mikro. In der Claude-App geht es nicht, öffne den Link dann in Safari." : "Erlaube das Mikro in den Einstellungen deines Browsers und tippe noch mal."]},
   en: {guitar:"Guitar", uke:"Ukulele", tune:"Tune", dance:"Dance", flat:"too low", sharp:"too high",
     scene:"Dancing character that shows whether your string is in tune", strings:"Strings", tuning:"Tuning", mode:"Mode",
     standard:"Standard", dropD:"Drop D", half:"Half step down", lowG:"Low G", bari:"Baritone",
@@ -138,7 +145,7 @@ const TEXT = {
     danceHello:["You play, I'll dance!", "Turn the mic on and go."], ready:"I'm ready!", louder:"The louder you play, the wilder I dance.",
     moves:["Left, right!", "And jump!", "Kick it!", "And spin!"],
     noMic:["No microphone found", "Plug one in, or tune by ear with the tones."],
-    denied:["I'm not allowed to listen", "Please allow the mic. It doesn't work in the Claude app, so open the link in Safari."]},
+    denied:["I'm not allowed to listen", window.claude ? "Please allow the mic. It doesn't work in the Claude app, so open the link in Safari." : "Allow the microphone in your browser settings, then tap again."]},
 };
 const LANG = /^#(de|en)$/.test(location.hash) ? location.hash.slice(1) : /^de/i.test(navigator.language) ? "de" : "en";
 const W = TEXT[LANG];
@@ -475,6 +482,7 @@ function build() {
   document.querySelectorAll("[data-m]").forEach(b => b.textContent = W[b.dataset.m]);
   for (const [id, k] of [["scene", "scene"], ["strings", "strings"], ["tuning", "tuning"], ["tabs", "mode"]]) $(id).setAttribute("aria-label", W[k]);
   root.dataset.inst = S.inst; root.dataset.mode = S.mode;
+  document.querySelector("meta[name=theme-color]").content = S.inst === "uke" ? "#ffc4d4" : "#a9dcf0";
   document.querySelectorAll("[data-i]").forEach(b => b.setAttribute("aria-pressed", b.dataset.i === S.inst));
   document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === S.mode));
   $("tuning").replaceChildren(...TUNINGS[S.inst].map((t, i) => new Option(W[t.name], i, false, i === S.tuning)));
@@ -540,6 +548,7 @@ function start(d) {
   (s.done || []).forEach(i => S.done.add(i));
   build(); requestAnimationFrame(frame);
 }
+if (!window.claude && "serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({inst:S.inst, tuning:S.tuning, mode:S.mode, done:[...S.done]}));
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
