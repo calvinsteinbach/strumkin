@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Strumkin</title>
-<meta name="claude:search" content="Ein niedliches Stimmgerät für Gitarre und Ukulele auf Deutsch. Eine gezeichnete Gitarre oder Ukulele mit Gesicht, Armen und Beinen kippt wie eine Nadel nach links oder rechts, bis die Saite stimmt, und tanzt zur gespielten Musik. Nutzt das Mikrofon, spielt Vergleichstöne. Instrument tuner, chromatic tuner, dancing character.">
+<meta name="claude:search" content="A cute guitar and ukulele tuner in English and German. A drawn guitar or ukulele with a face, arms and legs leans like a needle until the string is in tune, and dances to the music you play. Uses the microphone and plays reference tones. Niedliches Stimmgerät für Gitarre und Ukulele, instrument tuner, chromatic tuner, dancing character.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Grandstander:wght@700;900&display=swap">
 <style>
@@ -104,24 +104,58 @@ select.btn option{color:#33203a;background:#fff}
     <select class="btn only-tune" id="tuning" aria-label="Stimmung"></select>
     <button class="btn only-dance" id="demo" aria-pressed="false">Beispielmusik</button>
   </div>
-  <div class="tabs" role="group" aria-label="Modus">
+  <div class="tabs" id="tabs" role="group" aria-label="Modus">
     <button data-m="tune">Stimmen</button><button data-m="dance">Tanzen</button>
   </div>
 </section>
 
 <script>
 "use strict";
+/* ---------- Sprache: Deutsch auf deutschen Geräten, sonst Englisch; #de oder #en erzwingt eine ---------- */
+const TEXT = {
+  de: {guitar:"Gitarre", uke:"Ukulele", tune:"Stimmen", dance:"Tanzen", flat:"zu tief", sharp:"zu hoch",
+    scene:"Tanzende Figur, die zeigt, ob deine Saite stimmt", strings:"Saiten", tuning:"Stimmung", mode:"Modus",
+    standard:"Standard", dropD:"Drop D", half:"Halbton tiefer", lowG:"Tiefes G", bari:"Bariton",
+    micOn:"Mikro an", micOff:"Mikro aus", demoOn:"Beispielmusik", demoOff:"Musik stoppen",
+    which:["Welche Saite ist das?", "Tippe sie unten an, dann helfe ich dir."],
+    all:"Alles gestimmt!", ok:"Passt genau!", veryLow:"Viel zu tief", low:"Bisschen zu tief", veryHigh:"Viel zu hoch", high:"Bisschen zu hoch",
+    cents:"Cent", tighten:"Saite fester drehen", loosen:"Saite lockerer drehen",
+    string:l => `${l}-Saite`, stringBtn:l => `${l}-Saite anhören und stimmen`, target:"So soll sie klingen.", yourTurn:"So soll sie klingen. Jetzt du!",
+    listening:["Zupf eine Saite!", "Immer nur eine, dann höre ich sie gut."], hello:["Wollen wir stimmen?", "Mikro an und eine Saite zupfen."],
+    danceHello:["Spiel was, ich tanze!", "Mikro an und loslegen."], ready:"Ich bin bereit!", louder:"Je lauter du spielst, desto wilder tanze ich.",
+    moves:["Links, rechts!", "Und hüpfen!", "Bein hoch!", "Und drehen!"],
+    noMic:["Kein Mikro gefunden", "Schließ eins an oder nutze die Töne zum Vergleichen."],
+    denied:["Ich darf nicht zuhören", "Erlaube das Mikro. In der Claude-App geht es nicht, öffne den Link dann in Safari."]},
+  en: {guitar:"Guitar", uke:"Ukulele", tune:"Tune", dance:"Dance", flat:"too low", sharp:"too high",
+    scene:"Dancing character that shows whether your string is in tune", strings:"Strings", tuning:"Tuning", mode:"Mode",
+    standard:"Standard", dropD:"Drop D", half:"Half step down", lowG:"Low G", bari:"Baritone",
+    micOn:"Mic on", micOff:"Mic off", demoOn:"Demo song", demoOff:"Stop music",
+    which:["Which string is that?", "Tap it below and I'll help you."],
+    all:"All tuned up!", ok:"Spot on!", veryLow:"Way too low", low:"A bit too low", veryHigh:"Way too high", high:"A bit too high",
+    cents:"cents", tighten:"tighten the string", loosen:"loosen the string",
+    string:l => `${l} string`, stringBtn:l => `Hear and tune the ${l} string`, target:"This is how it should sound.", yourTurn:"It should sound like this. Your turn!",
+    listening:["Pluck a string!", "Just one at a time, so I can hear it well."], hello:["Shall we tune?", "Turn the mic on and pluck a string."],
+    danceHello:["You play, I'll dance!", "Turn the mic on and go."], ready:"I'm ready!", louder:"The louder you play, the wilder I dance.",
+    moves:["Left, right!", "And jump!", "Kick it!", "And spin!"],
+    noMic:["No microphone found", "Plug one in, or tune by ear with the tones."],
+    denied:["I'm not allowed to listen", "Please allow the mic. It doesn't work in the Claude app, so open the link in Safari."]},
+};
+const LANG = /^#(de|en)$/.test(location.hash) ? location.hash.slice(1) : /^de/i.test(navigator.language) ? "de" : "en";
+const W = TEXT[LANG];
+const EN_NOTE = {H:"B", B:"Bb", Es:"Eb", es:"eb", As:"Ab", Des:"Db", Ges:"Gb"};
+const noteName = l => LANG === "en" ? EN_NOTE[l] || l : l;
+
 /* ---------- Stimmungen: MIDI-Noten von der dicken Saite (links) an, deutsche Namen (H, B) ---------- */
 const TUNINGS = {
   guitar: [
-    {name:"Standard",       n:[40,45,50,55,59,64], l:["E","A","D","G","H","e"]},
-    {name:"Drop D",         n:[38,45,50,55,59,64], l:["D","A","D","G","H","e"]},
-    {name:"Halbton tiefer", n:[39,44,49,54,58,63], l:["Es","As","Des","Ges","B","es"]},
+    {name:"standard",       n:[40,45,50,55,59,64], l:["E","A","D","G","H","e"]},
+    {name:"dropD",         n:[38,45,50,55,59,64], l:["D","A","D","G","H","e"]},
+    {name:"half", n:[39,44,49,54,58,63], l:["Es","As","Des","Ges","B","es"]},
   ],
   uke: [
-    {name:"Standard",      n:[67,60,64,69], l:["G","C","E","A"]},
-    {name:"Tiefes G",      n:[55,60,64,69], l:["G","C","E","A"]},
-    {name:"Bariton",       n:[50,55,59,64], l:["D","G","H","E"]},
+    {name:"standard",      n:[67,60,64,69], l:["G","C","E","A"]},
+    {name:"lowG", n:[55,60,64,69], l:["G","C","E","A"]},
+    {name:"bari", n:[50,55,59,64], l:["D","G","H","E"]},
   ],
 };
 const hz = m => 440 * 2 ** ((m - 69) / 12);
@@ -208,7 +242,7 @@ function drawFigure() {
   for (let i = -10; i <= 10; i++) a += `<line id="t${i+10}" class="tick${i === 0 ? " mid" : ""}"/>`;
   const at = (deg, r) => { const q = deg * Math.PI / 180; return [200 + r * Math.sin(q), PIVOT[1] - r * Math.cos(q)]; };
   const [lx, ly] = at(-22, f.R), [rx, ry] = at(22, f.R);
-  $("arc").innerHTML = a + `<text class="scaleword" text-anchor="middle" x="${lx}" y="${ly+44}">zu tief</text><text class="scaleword" text-anchor="middle" x="${rx}" y="${ry+44}">zu hoch</text>`;
+  $("arc").innerHTML = a + `<text class="scaleword" text-anchor="middle" x="${lx}" y="${ly+44}">${W.flat}</text><text class="scaleword" text-anchor="middle" x="${rx}" y="${ry+44}">${W.sharp}</text>`;
 }
 
 /* ---------- Federn und Bewegung ---------- */
@@ -405,44 +439,47 @@ function hear(f, ms) {
 
 /* ---------- Anzeige ---------- */
 const put = (id, s) => { const el = $(id); if (el.textContent !== s) el.textContent = s; };
+const talk = ([a, b]) => { put("say", a); put("sub", b); };
 let hint = "";
 function show() {
   const T = cur();
   [...$("strings").children].forEach((b, i) => { b.classList.toggle("on", i === S.active); b.classList.toggle("done", S.done.has(i)); });
   T.n.forEach((_, i) => $("peg" + i)?.querySelector(".peg").classList.toggle("on", i === S.active));
-  $("mic").setAttribute("aria-pressed", !!stream); put("mic", stream ? "Mikro aus" : "Mikro an");
+  $("mic").setAttribute("aria-pressed", !!stream); put("mic", stream ? W.micOff : W.micOn);
   $("auto").setAttribute("aria-pressed", S.locked < 0);
-  $("demo").setAttribute("aria-pressed", !!demoTimer); put("demo", demoTimer ? "Musik stoppen" : "Beispielmusik");
+  $("demo").setAttribute("aria-pressed", !!demoTimer); put("demo", demoTimer ? W.demoOff : W.demoOn);
   if (S.mode === "dance") return mood();
-  put("note", S.active < 0 ? "♪" : T.l[S.active]);
+  put("note", S.active < 0 ? "♪" : noteName(T.l[S.active]));
   if (S.cents !== null) {
     const c = Math.round(S.cents), a = Math.abs(c);
-    if (S.locked < 0 && a > 250) { put("say", "Welche Saite ist das?"); put("sub", "Tippe sie unten an, dann helfe ich dir."); return; }
-    if (S.done.size === T.n.length && S.wasOk) put("say", "Alles gestimmt!");
-    else put("say", a <= 5 ? "Passt genau!" : c < 0 ? (a > 25 ? "Viel zu tief" : "Bisschen zu tief") : (a > 25 ? "Viel zu hoch" : "Bisschen zu hoch"));
-    put("sub", `${c > 0 ? "+" : c < 0 ? "−" : ""}${a} Cent${a <= 5 ? "" : c < 0 ? ", Saite fester drehen" : ", Saite lockerer drehen"}`);
-  } else if (hint) { put("say", hint[0]); put("sub", hint[1]); }
-  else if (S.locked >= 0) { put("say", `${T.l[S.locked]}-Saite`); put("sub", stream ? "So soll sie klingen. Jetzt du!" : "So soll sie klingen."); }
-  else if (stream) { put("say", "Zupf eine Saite!"); put("sub", "Immer nur eine, dann höre ich sie gut."); }
-  else { put("say", "Wollen wir stimmen?"); put("sub", "Mikro an und eine Saite zupfen."); }
+    if (S.locked < 0 && a > 250) return talk(W.which);
+    if (S.done.size === T.n.length && S.wasOk) put("say", W.all);
+    else put("say", a <= 5 ? W.ok : c < 0 ? (a > 25 ? W.veryLow : W.low) : (a > 25 ? W.veryHigh : W.high));
+    put("sub", `${c > 0 ? "+" : c < 0 ? "−" : ""}${a} ${W.cents}${a <= 5 ? "" : ", " + (c < 0 ? W.tighten : W.loosen)}`);
+  } else if (hint) talk(hint);
+  else if (S.locked >= 0) talk([W.string(noteName(T.l[S.locked])), stream ? W.yourTurn : W.target]);
+  else talk(stream ? W.listening : W.hello);
 }
 function mood() {
   if (S.mode !== "dance") return;
-  if (hint) { put("say", hint[0]); put("sub", hint[1]); return; }
-  if (!stream && !demoTimer) { put("say", "Spiel was, ich tanze!"); put("sub", "Mikro an und loslegen."); return; }
-  if (performance.now() - lastBeat > 2500) { put("say", "Ich bin bereit!"); put("sub", "Je lauter du spielst, desto wilder tanze ich."); return; }
-  put("say", ["Links, rechts!", "Und hüpfen!", "Bein hoch!", "Und drehen!"][Math.floor(beats / 8) % 4]);
-  put("sub", "Je lauter du spielst, desto wilder tanze ich.");
+  if (hint) return talk(hint);
+  if (!stream && !demoTimer) return talk(W.danceHello);
+  if (performance.now() - lastBeat > 2500) return talk([W.ready, W.louder]);
+  talk([W.moves[Math.floor(beats / 8) % 4], W.louder]);
 }
 setInterval(mood, 1000);
 
 function build() {
+  root.lang = LANG;
+  document.querySelectorAll("[data-i]").forEach(b => b.textContent = W[b.dataset.i]);
+  document.querySelectorAll("[data-m]").forEach(b => b.textContent = W[b.dataset.m]);
+  for (const [id, k] of [["scene", "scene"], ["strings", "strings"], ["tuning", "tuning"], ["tabs", "mode"]]) $(id).setAttribute("aria-label", W[k]);
   root.dataset.inst = S.inst; root.dataset.mode = S.mode;
   document.querySelectorAll("[data-i]").forEach(b => b.setAttribute("aria-pressed", b.dataset.i === S.inst));
   document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === S.mode));
-  $("tuning").replaceChildren(...TUNINGS[S.inst].map((t, i) => new Option(t.name, i, false, i === S.tuning)));
+  $("tuning").replaceChildren(...TUNINGS[S.inst].map((t, i) => new Option(W[t.name], i, false, i === S.tuning)));
   $("strings").replaceChildren(...cur().l.map((l, i) => {
-    const b = document.createElement("button"); b.textContent = l; b.setAttribute("aria-label", `${l}-Saite anhören und stimmen`);
+    const b = document.createElement("button"); b.textContent = noteName(l); b.setAttribute("aria-label", W.stringBtn(noteName(l)));
     b.onclick = () => {
       audio(); hint = ""; S.locked = S.active = i; S.cents = null; S.wasOk = false; S.okSince = 0; recent = [];
       live.forEach(s => s.stop()); play(cur().n[i]); pluck = 1; deaf = performance.now() + 2100; puff("note", 2); show();
@@ -468,8 +505,7 @@ $("mic").onclick = async () => {
     audio(); micNode = ctx.createMediaStreamSource(stream); micNode.connect(ear); micNode.connect(flux);
     stream.getTracks()[0].onended = micOff;
   } catch (e) {
-    hint = e.name === "NotFoundError" ? ["Kein Mikro gefunden", "Schließ eins an oder nutze die Töne zum Vergleichen."]
-      : ["Ich darf nicht zuhören", "Erlaube das Mikro. In der Claude-App geht es nicht, öffne den Link dann in Safari."];
+    hint = e.name === "NotFoundError" ? W.noMic : W.denied;
   }
   asking = false; show();
 };

@@ -15,7 +15,7 @@ A cute tuner for guitar and ukulele. The little instrument on screen *is* the ne
 - Dance mode that reacts to each strum, with a demo song if you have no instrument at hand
 - Audio is analysed on the device; nothing is recorded or uploaded
 
-The interface is currently in German, including German note names (H = English B, B = English B flat).
+The interface is in German on German devices and in English everywhere else, including the note names (German H = English B). Add `#de` or `#en` to the address to force a language.
 
 ## Run it
 
