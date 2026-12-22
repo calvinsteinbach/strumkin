@@ -2,7 +2,7 @@
 <html lang="de" data-inst="guitar" data-mode="tune">
 <head>
 <meta charset="utf-8">
-<title>Pluckaboo</title>
+<title>Strumkin</title>
 <meta name="claude:search" content="Ein niedliches Stimmgerät für Gitarre und Ukulele auf Deutsch. Eine gezeichnete Gitarre oder Ukulele mit Gesicht, Armen und Beinen kippt wie eine Nadel nach links oder rechts, bis die Saite stimmt, und tanzt zur gespielten Musik. Nutzt das Mikrofon, spielt Vergleichstöne. Instrument tuner, chromatic tuner, dancing character.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Grandstander:wght@700;900&display=swap">
@@ -66,14 +66,14 @@ select.btn option{color:#33203a;background:#fff}
 .scaleword{font:700 17px var(--display);fill:var(--ink);transition:opacity .3s}
 [data-mode="dance"] .scaleword{opacity:0}
 .peg{fill:#fff}.peg.on{fill:var(--pop)}
-@media (max-width:360px){h1{font-size:21px}.switch button{padding:0 9px;font-size:14px}}
+@media (max-width:360px){.btn{padding-left:11px;padding-right:11px}select.btn{padding-right:28px}.row{gap:6px}h1{font-size:21px}.switch button{padding:0 9px;font-size:14px}}
 @media (max-height:640px){.note{font-size:48px}.read{min-height:52px}.panel{gap:9px}.strings button{height:46px}}
 </style>
 </head>
 <body>
 <main class="stage">
   <div class="top">
-    <h1>Pluckaboo</h1>
+    <h1>Strumkin</h1>
     <div class="switch" role="group" aria-label="Instrument">
       <button id="i-guitar" data-i="guitar">Gitarre</button>
       <button id="i-uke" data-i="uke">Ukulele</button>
@@ -163,7 +163,7 @@ const $ = id => document.getElementById(id), root = document.documentElement;
 const S = {inst:"guitar", mode:"tune", tuning:0, locked:-1, active:-1, done:new Set(), cents:null, heard:0, okSince:0, wasOk:false, party:0};
 const cur = () => TUNINGS[S.inst][S.tuning];
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-function store() { try { localStorage.setItem("pluckaboo", JSON.stringify({inst:S.inst, tuning:S.tuning})); } catch {} }
+function store() { try { localStorage.setItem("strumkin", JSON.stringify({inst:S.inst, tuning:S.tuning})); } catch {} }
 
 /* ---------- Figur ---------- */
 const PIVOT = [200, 520];
@@ -496,7 +496,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { dem
 
 /* ---------- Start ---------- */
 function start(d) {
-  let s = {}; try { s = JSON.parse(localStorage.getItem("pluckaboo")) || {}; } catch {}
+  let s = {}; try { s = JSON.parse(localStorage.getItem("strumkin")) || {}; } catch {}
   s = {...s, ...d};
   if (TUNINGS[s.inst]) S.inst = s.inst;
   if (TUNINGS[S.inst][s.tuning]) S.tuning = s.tuning;

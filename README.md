@@ -1,4 +1,4 @@
-# Pluckaboo
+# Strumkin
 
 A cute tuner for guitar and ukulele. The little instrument on screen *is* the needle: it leans left when your string is flat, leans right when it's sharp, and cheers when you're in tune. Play some music and it dances along.
 
