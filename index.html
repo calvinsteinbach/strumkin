@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="de" data-inst="guitar" data-mode="tune">
+<head>
+<meta charset="utf-8">
+<title>Pluckaboo</title>
+<meta name="claude:search" content="Ein niedliches Stimmgerät für Gitarre und Ukulele auf Deutsch. Eine gezeichnete Gitarre oder Ukulele mit Gesicht, Armen und Beinen kippt wie eine Nadel nach links oder rechts, bis die Saite stimmt, und tanzt zur gespielten Musik. Nutzt das Mikrofon, spielt Vergleichstöne. Instrument tuner, chromatic tuner, dancing character.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700&family=Grandstander:wght@700;900&display=swap">
+<style>
+/* Layout: Himmel mit Skalenbogen, davor die Figur als Nadel; der Hügel, auf dem sie steht, ist das Bedienfeld. */
+:root{
+  --sky:#a9dcf0; --hill:#2f7f79; --hill-deep:#1f625e; --ink:#33203a;
+  --body:#ffb13d; --body-dark:#e88a1c; --pop:#ff5d5d; --paper:#fffdf6; --good:#ffe45c;
+  --display:"Grandstander","Chalkboard SE","Comic Sans MS",sans-serif;
+  --text:"Figtree",-apple-system,"Helvetica Neue",sans-serif;
+  color-scheme:light;
+}
+:root[data-inst="uke"]{
+  --sky:#ffc4d4; --hill:#b8325f; --hill-deep:#94214a;
+  --body:#7fd6b0; --body-dark:#47ad85; --pop:#ff8a3d;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--hill);color:var(--ink);font:500 16px/1.35 var(--text);display:flex;flex-direction:column;min-height:560px;overflow-x:hidden;user-select:none;-webkit-user-select:none}
+button,select{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.panel :focus-visible{outline-color:var(--good)}
+
+.stage{flex:1;min-height:0;position:relative;background:var(--sky);transition:background .5s;overflow:hidden;display:flex;flex-direction:column}
+.stage::after{content:"";position:absolute;left:50%;bottom:-1px;width:max(150%,900px);height:15%;transform:translateX(-50%);background:var(--hill);border-radius:50% 50% 0 0/100% 100% 0 0;transition:background .5s}
+.top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px 0}
+h1{font:900 27px/1 var(--display);margin:0;letter-spacing:-.02em;padding-top:5px}
+.switch{display:flex;gap:4px;background:rgb(255 255 255/.5);padding:4px;border-radius:99px}
+.switch button{background:none;border-radius:99px;min-height:40px;padding:0 14px;font-weight:700}
+.switch button[aria-pressed="true"]{background:var(--ink);color:#fff}
+#scene{position:relative;z-index:2;flex:1;min-height:0;width:100%;display:block;overflow:visible}
+
+.panel{position:relative;z-index:3;color:#fff;width:100%;max-width:500px;margin:0 auto;padding:0 16px max(14px,env(safe-area-inset-bottom));display:grid;gap:12px}
+.read{display:flex;align-items:center;gap:14px;min-height:64px}
+.note{font:900 60px/1 var(--display);min-width:62px;text-align:center;padding-top:10px;color:var(--good)}
+.say{flex:1;min-width:0}
+.say b{display:block;font:700 21px/1.15 var(--display);text-wrap:balance}
+.say span{font-size:15px;font-variant-numeric:tabular-nums}
+.strings{display:flex;justify-content:center;gap:8px}
+.strings button{position:relative;flex:1;max-width:62px;height:52px;border-radius:18px;background:var(--hill-deep);color:#fff;font:700 22px/1 var(--display);padding:5px 0 0;transition:transform .12s,background .2s}
+.strings button:active{transform:scale(.93)}
+.strings button.on{background:#fff;color:var(--ink)}
+.strings button.done::after{content:"";position:absolute;right:-3px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--good) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%2333203a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.row{display:flex;gap:8px}
+.btn{min-height:50px;border-radius:18px;padding:0 16px;font-weight:700;background:var(--hill-deep);color:#fff}
+.btn.main{flex:1;background:var(--good);color:var(--ink);font:700 19px/1 var(--display);padding-top:4px}
+.btn.main[aria-pressed="true"]{background:#fff}
+.btn[aria-pressed="true"]:not(.main){background:#fff;color:var(--ink)}
+select.btn{appearance:none;-webkit-appearance:none;min-width:0;max-width:150px;padding-right:34px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.500-4.500' fill='none' stroke='%23fff' stroke-width='2.400' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:12px}
+select.btn option{color:#33203a;background:#fff}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--hill-deep);border-radius:20px;padding:4px}
+.tabs button{min-height:44px;border-radius:16px;background:none;color:#fff;font-weight:700}
+.tabs button[aria-pressed="true"]{background:var(--ink)}
+[data-mode="tune"] .only-dance,[data-mode="dance"] .only-tune{display:none}
+
+.ol{stroke:var(--ink);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+.limb{fill:none;stroke:var(--ink);stroke-width:9;stroke-linecap:round}
+.fb{fill:var(--body);transition:fill .3s}.fd{fill:var(--body-dark)}
+.tick{stroke:#fff;stroke-width:7;stroke-linecap:round}
+.tick.mid{stroke:var(--good);stroke-width:12}
+.scaleword{font:700 17px var(--display);fill:var(--ink);transition:opacity .3s}
+[data-mode="dance"] .scaleword{opacity:0}
+.peg{fill:#fff}.peg.on{fill:var(--pop)}
+@media (max-width:360px){h1{font-size:21px}.switch button{padding:0 9px;font-size:14px}}
+@media (max-height:640px){.note{font-size:48px}.read{min-height:52px}.panel{gap:9px}.strings button{height:46px}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="top">
+    <h1>Pluckaboo</h1>
+    <div class="switch" role="group" aria-label="Instrument">
+      <button id="i-guitar" data-i="guitar">Gitarre</button>
+      <button id="i-uke" data-i="uke">Ukulele</button>
+    </div>
+  </div>
+  <svg id="scene" viewBox="0 48 400 520" role="img" aria-label="Tanzende Figur, die zeigt, ob deine Saite stimmt">
+    <g id="arc"></g>
+    <ellipse id="shadow" cx="200" cy="550" rx="90" ry="10" fill="#000" opacity=".18"/>
+    <g id="legs">
+      <path id="legL" class="limb"/><path id="legR" class="limb"/>
+      <g id="footL"><path class="ol" fill="var(--pop)" d="M10-14C-2-18-28-10-30 4Q-30 8-26 8H8Q12 8 12 4Z"/><path d="M-29 4H11" stroke="#fff" stroke-width="4"/></g>
+      <g id="footR"><path class="ol" fill="var(--pop)" d="M-10-14C2-18 28-10 30 4Q30 8 26 8H-8Q-12 8-12 4Z"/><path d="M29 4H-11" stroke="#fff" stroke-width="4"/></g>
+    </g>
+    <g id="char"></g>
+    <g id="bits"></g>
+  </svg>
+</main>
+
+<section class="panel">
+  <div class="read">
+    <div class="note only-tune" id="note" aria-hidden="true">♪</div>
+    <div class="say"><b id="say" role="status"></b><span id="sub"></span></div>
+  </div>
+  <div class="strings only-tune" id="strings" role="group" aria-label="Saiten"></div>
+  <div class="row">
+    <button class="btn main" id="mic" aria-pressed="false">Mikro an</button>
+    <button class="btn only-tune" id="auto" aria-pressed="true">Auto</button>
+    <select class="btn only-tune" id="tuning" aria-label="Stimmung"></select>
+    <button class="btn only-dance" id="demo" aria-pressed="false">Beispielmusik</button>
+  </div>
+  <div class="tabs" role="group" aria-label="Modus">
+    <button data-m="tune">Stimmen</button><button data-m="dance">Tanzen</button>
+  </div>
+</section>
+
+<script>
+"use strict";
+/* ---------- Stimmungen: MIDI-Noten von der dicken Saite (links) an, deutsche Namen (H, B) ---------- */
+const TUNINGS = {
+  guitar: [
+    {name:"Standard",       n:[40,45,50,55,59,64], l:["E","A","D","G","H","e"]},
+    {name:"Drop D",         n:[38,45,50,55,59,64], l:["D","A","D","G","H","e"]},
+    {name:"Halbton tiefer", n:[39,44,49,54,58,63], l:["Es","As","Des","Ges","B","es"]},
+  ],
+  uke: [
+    {name:"Standard",      n:[67,60,64,69], l:["G","C","E","A"]},
+    {name:"Tiefes G",      n:[55,60,64,69], l:["G","C","E","A"]},
+    {name:"Bariton",       n:[50,55,59,64], l:["D","G","H","E"]},
+  ],
+};
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+
+/* PITCH-START: Tonhöhe per normierter Differenzfunktion (McLeod). Gibt Hz oder 0 zurück. */
+function detectPitch(buf, rate) {
+  const n = buf.length, maxLag = Math.min(n >> 1, Math.floor(rate / 60)), minLag = Math.floor(rate / 1000);
+  let e = 0;
+  for (let i = 0; i < n; i++) e += buf[i] * buf[i];
+  if (Math.sqrt(e / n) < 0.004) return 0;
+  const d = new Float32Array(maxLag + 1);
+  let m = 2 * e;
+  d[0] = 1;
+  for (let lag = 1; lag <= maxLag; lag++) {
+    m -= buf[lag - 1] ** 2 + buf[n - lag] ** 2;
+    let ac = 0;
+    for (let i = 0; i < n - lag; i++) ac += buf[i] * buf[i + lag];
+    d[lag] = m > 0 ? 2 * ac / m : 0;
+  }
+  let lag = 1;
+  while (lag < maxLag && d[lag] > 0) lag++;
+  const peaks = [];
+  let best = 0;
+  while (lag < maxLag) {
+    while (lag < maxLag && d[lag] <= 0) lag++;
+    let p = lag;
+    while (lag < maxLag && d[lag] > 0) { if (d[lag] > d[p]) p = lag; lag++; }
+    if (p >= minLag && p < maxLag && d[p] > d[p - 1] && d[p] >= d[p + 1]) { peaks.push(p); best = Math.max(best, d[p]); }
+  }
+  if (best < 0.88) return 0;
+  const p = peaks.find(q => d[q] >= best * 0.93);
+  const a = d[p - 1], b = d[p], c = d[p + 1];
+  return rate / (p + (a - c) / (2 * (a - 2 * b + c)));
+}
+/* PITCH-END */
+
+/* ---------- Zustand ---------- */
+const $ = id => document.getElementById(id), root = document.documentElement;
+const S = {inst:"guitar", mode:"tune", tuning:0, locked:-1, active:-1, done:new Set(), cents:null, heard:0, okSince:0, wasOk:false, party:0};
+const cur = () => TUNINGS[S.inst][S.tuning];
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+function store() { try { localStorage.setItem("pluckaboo", JSON.stringify({inst:S.inst, tuning:S.tuning})); } catch {} }
+
+/* ---------- Figur ---------- */
+const PIVOT = [200, 520];
+const FIG = {
+  guitar: {R:432, eyes:[163,237,338], mouth:396, sh:[[137,352],[263,352]], hips:[[168,490],[232,490]],
+    body:"M200 276C246 268 270 296 263 332C259 356 273 368 285 396C306 452 266 502 200 502C134 502 94 452 115 396C127 368 141 356 137 332C130 296 154 268 200 276Z",
+    neck:[184,32,160,300], head:"M178 168L172 104Q186 92 200 100Q214 92 228 104L222 168Z", xs:[188,193,198,202,207,212],
+    pegs:[[164,154],[162,134],[160,114],[240,114],[238,134],[236,154]], bridge:468},
+  uke: {R:400, eyes:[155,245,340], mouth:400, sh:[[122,352],[278,352]], hips:[[166,490],[234,490]],
+    body:"M200 284C258 270 292 304 279 344C274 360 289 372 299 398C316 456 270 502 200 502C130 502 84 456 101 398C111 372 126 360 121 344C108 304 142 270 200 284Z",
+    neck:[180,40,196,304], head:"M172 204L164 144Q182 128 200 138Q218 128 236 144L228 204Z", xs:[187,196,204,213],
+    pegs:[[154,188],[151,160],[249,160],[246,188]], bridge:470},
+};
+function drawFigure() {
+  const f = FIG[S.inst], [nx, nw, ny, ne] = f.neck, uke = S.inst === "uke";
+  let frets = "";
+  for (let y = ny + 24, st = 24; y < ne - 6; y += st, st *= .9) frets += `<path d="M${nx+3} ${y}H${nx+nw-3}" stroke="#fff" stroke-opacity=".45" stroke-width="2.5"/>`;
+  const pegs = f.pegs.map(([x, y], i) => `<g id="peg${i}"><path class="ol" d="M${x} ${y}H${x < 200 ? x + 16 : x - 16}"/><ellipse class="ol peg" cx="${x}" cy="${y}" rx="9" ry="8"/></g>`).join("");
+  const flower = `<g transform="translate(222 142)">${[0,72,144,216,288].map(a => `<ellipse class="ol" stroke-width="4" style="stroke-width:4" fill="#fff" cx="0" cy="-13" rx="9" ry="12" transform="rotate(${a})"/>`).join("")}<circle r="7" fill="var(--good)" class="ol" style="stroke-width:4"/></g>`;
+  const eye = (x, k) => `<g id="eye${k}"><ellipse cx="${x}" cy="${f.eyes[2]}" rx="12" ry="15" fill="var(--ink)"/><circle id="gl${k}" cx="${x+4}" cy="${f.eyes[2]-6}" r="4.5" fill="#fff"/><circle cx="${x-4}" cy="${f.eyes[2]+6}" r="2.3" fill="#fff"/></g><path id="joy${k}" class="ol" fill="none" d="M${x-12} ${f.eyes[2]+5}Q${x} ${f.eyes[2]-14} ${x+12} ${f.eyes[2]+5}"/>`;
+  $("char").innerHTML = `
+    <path id="armL" class="limb"/><path id="armR" class="limb"/>
+    <circle id="handL" class="ol" r="11" fill="#fff"/><circle id="handR" class="ol" r="11" fill="#fff"/>
+    ${pegs}<path class="ol fd" d="${f.head}"/>
+    <path class="ol fb" d="${f.body}"/>
+    <clipPath id="bc"><path d="${f.body}"/></clipPath>
+    <g clip-path="url(#bc)"><path d="${f.body}" fill="none" stroke="var(--body-dark)" stroke-width="22"/><ellipse cx="${uke?146:152}" cy="304" rx="17" ry="7" transform="rotate(-38 ${uke?146:152} 304)" fill="#fff" opacity=".65"/></g>
+    <path d="${f.body}" fill="none" class="ol"/>
+    <rect class="ol" x="${nx}" y="${ny}" width="${nw}" height="${ne-ny}" rx="5" fill="#7a4a4a"/>${frets}
+    <circle cx="200" cy="${f.mouth}" r="38" fill="#fff" opacity=".5"/>
+    <g id="wires"></g>
+    <rect class="ol" x="164" y="${f.bridge-7}" width="72" height="14" rx="7" fill="#7a4a4a"/>
+    <ellipse cx="${f.eyes[0]-(uke?6:4)}" cy="${f.eyes[2]+28}" rx="11" ry="7" fill="#ff6f7d" opacity=".6"/>
+    <ellipse cx="${f.eyes[1]+(uke?6:4)}" cy="${f.eyes[2]+28}" rx="11" ry="7" fill="#ff6f7d" opacity=".6"/>
+    ${eye(f.eyes[0], "L")}${eye(f.eyes[1], "R")}
+    <clipPath id="mc"><path id="mclip"/></clipPath>
+    <path id="mouth" fill="#5b1a35" class="ol"/><g clip-path="url(#mc)"><ellipse id="tongue" cx="200" rx="17" ry="12" fill="#ff7d8d"/></g>
+    ${uke ? flower : ""}`;
+  $("wires").innerHTML = f.xs.map((_, i) => `<path id="w${i}" fill="none" stroke="#fff8dc" stroke-width="${S.inst === "guitar" ? 2.6 - i * .25 : 2.2}"/><path id="v${i}" fill="none" stroke="#fff8dc" stroke-width="2"/>`).join("");
+
+  let a = "";
+  for (let i = -10; i <= 10; i++) a += `<line id="t${i+10}" class="tick${i === 0 ? " mid" : ""}"/>`;
+  const at = (deg, r) => { const q = deg * Math.PI / 180; return [200 + r * Math.sin(q), PIVOT[1] - r * Math.cos(q)]; };
+  const [lx, ly] = at(-22, f.R), [rx, ry] = at(22, f.R);
+  $("arc").innerHTML = a + `<text class="scaleword" text-anchor="middle" x="${lx}" y="${ly+44}">zu tief</text><text class="scaleword" text-anchor="middle" x="${rx}" y="${ry+44}">zu hoch</text>`;
+}
+
+/* ---------- Federn und Bewegung ---------- */
+const spring = (k, c, x = 0) => ({x, v:0, t:x, k, c});
+const P = {lean:spring(90,11), hop:spring(240,17), sq:spring(260,14), aL:spring(130,12,-40), aR:spring(130,12,-40), fLx:spring(200,16), fLy:spring(200,16), fRx:spring(200,16), fRy:spring(200,16)};
+let turn = 0, turnGoal = 0, level = 0, beats = 0, side = 1, lastBeat = 0, gaps = [], spectrum = new Float32Array(21), blinkAt = 2, pluck = 0;
+function step(s, dt) { s.v += (s.k * (s.t - s.x) - s.c * s.v) * dt; s.x += s.v * dt; }
+
+function danceBeat(power) {            // jeder Anschlag löst einen Tanzschritt aus
+  const now = performance.now(), gap = now - lastBeat;
+  lastBeat = now; beats++; side = -side;
+  if (gap < 1600) { gaps.push(gap); if (gaps.length > 12) gaps.shift(); } else gaps = [];
+  const q = (calm.matches ? .3 : 1) * (.65 + .5 * power), move = Math.floor(beats / 8) % 4;
+  P.sq.v -= 2.6 * q;
+  P.fLx.t = P.fRx.t = P.fLy.t = P.fRy.t = 0;
+  if (move === 0) { P.lean.t = 13 * side * q; P.aL.t = side < 0 ? 65 : -35; P.aR.t = side > 0 ? 65 : -35; side > 0 ? P.fLy.t = -14 * q : P.fRy.t = -14 * q; }
+  if (move === 1) { P.hop.v = -430 * q; P.lean.t = 5 * side; P.aL.t = P.aR.t = beats % 2 ? 80 : 15; }
+  if (move === 2) { P.lean.t = -10 * side * q; if (side > 0) { P.fRx.t = 42 * q; P.fRy.t = -34 * q; } else { P.fLx.t = -42 * q; P.fLy.t = -34 * q; } P.aL.t = 20 + 30 * side; P.aR.t = 20 - 30 * side; }
+  if (move === 3) { P.hop.v = -260 * q; P.lean.t = 8 * side * q; P.aL.t = P.aR.t = 45; if (beats % 4 === 0 && !calm.matches) turnGoal += 1; }
+  puff("note", 1);
+}
+function cheer(n) { P.hop.v = calm.matches ? 0 : -480; P.aL.t = P.aR.t = 80; puff("heart", n); }
+
+const SHAPE = {note:"M-3 8V-12L10-15V4M10 4a5 4 0 1 1-1-2M-3 8a5 4 0 1 1-1-2", heart:"M0 11C-20-3-9-16 0-7C9-16 20-3 0 11Z"};
+const bits = [];
+function puff(kind, n) {
+  if (calm.matches || bits.length > 40) return;
+  for (let i = 0; i < n; i++) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "path"), s = Math.random() < .5 ? -1 : 1;
+    el.setAttribute("d", SHAPE[kind]);
+    el.setAttribute("style", kind === "heart" ? `fill:${Math.random()<.5?"var(--pop)":"var(--good)"};stroke:var(--ink);stroke-width:3` : "fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round");
+    $("bits").append(el);
+    bits.push({el, x:200 + s * (70 + Math.random() * 50), y:330 + Math.random() * 60, vx:s * (30 + Math.random() * 110), vy:-150 - Math.random() * 130, r:s * 20, life:1.7});
+  }
+}
+
+let last = 0;
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.04, (ms - last) / 1000 || .016), t = ms / 1000; last = ms;
+  listen(ms);
+  const f = FIG[S.inst], fresh = S.cents !== null && ms - S.heard < 1800;
+  const dancing = S.mode === "dance" && ms - lastBeat < 1500;
+
+  if (S.mode === "tune") {
+    P.fLx.t = P.fRx.t = P.fLy.t = P.fRy.t = 0;
+    if (fresh) {
+      const c = Math.max(-50, Math.min(50, S.cents));
+      P.lean.t = Math.abs(c) <= 5 ? 0 : c * .44;
+      if (!S.wasOk) { P.aL.t = c < 0 ? 5 : 45; P.aR.t = c > 0 ? 5 : 45; }
+    } else if (ms > S.party) { P.lean.t = Math.sin(t * 1.6) * 1.6; P.aL.t = -42 + Math.sin(t * 1.6) * 7; P.aR.t = -42 - Math.sin(t * 1.6) * 7; }
+  } else if (!dancing) {
+    P.fLx.t = P.fRx.t = P.fLy.t = P.fRy.t = 0;
+    P.lean.t = Math.sin(t * 2) * 3; P.aL.t = -30 + Math.sin(t * 2) * 10; P.aR.t = -30 - Math.sin(t * 2) * 10;
+  }
+  for (let i = 0; i < 2; i++) for (const k in P) step(P[k], dt / 2);
+  if (P.hop.x > 0) { P.hop.x = 0; P.hop.v *= -.2; P.sq.v -= .4; }
+  turn += (turnGoal - turn) * Math.min(1, dt * 7);
+
+  const lean = P.lean.x, hop = P.hop.x, sq = Math.max(-.18, Math.min(.18, P.sq.x + Math.sin(t * 3) * .008));
+  const sx = Math.cos(turn * Math.PI * 2) * (1 - sq * .7), sy = 1 + sq, q = lean * Math.PI / 180, [px, py] = PIVOT;
+  $("char").setAttribute("transform", `translate(${px} ${py + hop}) rotate(${lean}) scale(${sx} ${sy}) translate(${-px} ${-py})`);
+  const world = (x, y) => { const X = (x - px) * sx, Y = (y - py) * sy; return [px + X * Math.cos(q) - Y * Math.sin(q), py + hop + X * Math.sin(q) + Y * Math.cos(q)]; };
+  [["L", 0, 168], ["R", 1, 232]].forEach(([k, i, fx]) => {
+    const [hx, hy] = world(...f.hips[i]), s = i ? 1 : -1;
+    const x = fx + P[`f${k}x`].x, y = 544 + P[`f${k}y`].x + hop * .8;
+    $("leg" + k).setAttribute("d", `M${hx} ${hy}Q${(hx + x) / 2 + s * 14} ${(hy + y) / 2} ${x} ${y - 8}`);
+    $("foot" + k).setAttribute("transform", `translate(${x} ${y}) rotate(${P[`f${k}x`].x * -.5})`);
+    const a = P["a" + k].x * Math.PI / 180, [ax, ay] = f.sh[i], X = ax + s * 62 * Math.cos(a), Y = ay - 62 * Math.sin(a);
+    $("arm" + k).setAttribute("d", `M${ax - s * 8} ${ay}Q${(ax + X) / 2 + s * 14} ${(ay + Y) / 2 + 20} ${X} ${Y}`);
+    $("hand" + k).setAttribute("cx", X); $("hand" + k).setAttribute("cy", Y);
+  });
+  $("shadow").setAttribute("rx", 92 + hop * .25);
+
+  // Gesicht: Schallloch ist der Mund und singt mit
+  const joy = S.mode === "tune" ? (fresh && S.wasOk) || ms < S.party : dancing && beats % 16 > 7;
+  if (t > blinkAt + .13) blinkAt = t + 2 + Math.random() * 3;
+  for (const [k, x] of [["L", f.eyes[0]], ["R", f.eyes[1]]]) {
+    $("eye" + k).style.display = joy ? "none" : ""; $("joy" + k).style.display = joy ? "" : "none";
+    $("eye" + k).setAttribute("transform", t > blinkAt ? `translate(0 ${f.eyes[2] * .9}) scale(1 .1)` : "");
+    $("gl" + k).setAttribute("cx", x + 4 + Math.max(-4, Math.min(4, lean * .4)));
+  }
+  const open = 13 + Math.min(1, level * 5) * 30 + (joy ? 12 : 0), my = f.mouth - 8 - open * .18;
+  const mouth = `M178 ${my}Q200 ${my + 5} 222 ${my}Q222 ${my + open} 200 ${my + open}Q178 ${my + open} 178 ${my}Z`;
+  $("mouth").setAttribute("d", mouth); $("mclip").setAttribute("d", mouth); $("tongue").setAttribute("cy", my + open + 1);
+
+  // Saiten schwingen, der passende Wirbel wackelt
+  pluck *= Math.exp(-dt * 3);
+  const top = f.neck[2] + 4;
+  f.xs.forEach((x, i) => {
+    const on = S.mode === "dance" ? level > .02 : i === S.active && (fresh || pluck > .05);
+    const w = on ? Math.sin(t * 70 + i) * Math.min(4.5, 1.5 + level * 20 + pluck * 3) : 0;
+    $("w" + i).setAttribute("d", `M${x} ${top}Q${x + w} ${(top + f.mouth - 38) / 2} ${x} ${f.mouth - 38}`);
+    $("v" + i).setAttribute("d", `M${x} ${f.mouth + 38}V${f.bridge}`);
+    const [gx, gy] = f.pegs[i], hot = S.mode === "tune" && i === S.active && fresh && !S.wasOk;
+    $("peg" + i).setAttribute("transform", hot ? `rotate(${Math.sin(t * 9) * 16} ${gx < 200 ? gx + 16 : gx - 16} ${gy})` : "");
+  });
+
+  // Skala: 21 Striche für −50 bis +50 Cent, beim Tanzen ein Klangbild
+  for (let i = 0; i < 21; i++) {
+    const a = (i - 10) * 2.2 * Math.PI / 180, major = i % 5 === 0;
+    const len = S.mode === "dance" ? 4 + spectrum[i] * 46 : i === 10 ? 26 : major ? 18 : 9;
+    const r1 = f.R, r2 = r1 + Math.min(len, 38), L = $("t" + i), s = Math.sin(a), c = Math.cos(a);
+    L.setAttribute("x1", 200 + r1 * s); L.setAttribute("y1", py - r1 * c); L.setAttribute("x2", 200 + r2 * s); L.setAttribute("y2", py - r2 * c);
+  }
+  for (let i = bits.length; i--;) {
+    const b = bits[i]; b.life -= dt; b.vy += 170 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.life <= 0) { b.el.remove(); bits.splice(i, 1); continue; }
+    b.el.setAttribute("transform", `translate(${b.x} ${b.y}) rotate(${b.r * Math.sin(b.life * 4)})`); b.el.setAttribute("opacity", Math.min(1, b.life * 2));
+  }
+}
+
+/* ---------- Audio ---------- */
+let ctx, ear, flux, out, stream = null, micNode = null, demoTimer = 0, deaf = 0, lastPitchAt = 0, avgFlux = 0, prev, recent = [];
+let wave, bins;
+function audio() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ear = ctx.createAnalyser(); ear.fftSize = 4096;
+    flux = ctx.createAnalyser(); flux.fftSize = 1024; flux.smoothingTimeConstant = 0;
+    out = ctx.createGain(); out.gain.value = .6; out.connect(ctx.destination); out.connect(ear); out.connect(flux);
+    wave = new Float32Array(ear.fftSize); bins = new Float32Array(flux.frequencyBinCount); prev = new Float32Array(bins.length).fill(-100);
+  }
+  try { if (navigator.audioSession) navigator.audioSession.type = stream ? "play-and-record" : "playback"; } catch {}
+  if (ctx.state !== "running") ctx.resume();
+  return ctx;
+}
+const tones = {};
+function tone(midi) {                 // gezupfter Ton aus exakt gestimmten Obertönen
+  if (tones[midi]) return tones[midi];
+  const r = ctx.sampleRate, n = Math.floor(r * 1.9), b = ctx.createBuffer(1, n, r), d = b.getChannelData(0), f = hz(midi);
+  for (let h = 1; h <= 10 && f * h < r / 2; h++) {
+    const amp = Math.sin(h * Math.PI * .22) / h * .45, w = 2 * Math.PI * f * h / r, dec = (1.6 + h * .9) / r;
+    for (let i = 0; i < n; i++) d[i] += amp * Math.sin(w * i) * Math.exp(-dec * i);
+  }
+  for (let i = 0; i < 90; i++) d[i] *= i / 90;
+  for (let i = 0; i < 2000; i++) d[n - 1 - i] *= i / 2000;
+  return tones[midi] = b;
+}
+function play(midi, when = 0, vol = 1) {
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = tone(midi); g.gain.value = vol; s.connect(g).connect(out); s.start(when);
+  live.add(s); s.onended = () => live.delete(s);
+}
+const live = new Set();
+
+function listen(ms) {
+  if (!ctx || (!stream && !live.size)) { level *= .9; spectrum.forEach((_, i) => spectrum[i] *= .9); return; }
+  ear.getFloatTimeDomainData(wave);
+  let e = 0; for (let i = wave.length - 1024; i < wave.length; i++) e += wave[i] ** 2;
+  const rms = Math.sqrt(e / 1024); level += (rms - level) * (rms > level ? .5 : .12);
+
+  if (S.mode === "dance") {
+    flux.getFloatFrequencyData(bins);
+    let up = 0;
+    for (let i = 2; i < 200; i++) { const v = Math.max(-85, bins[i]); up += Math.max(0, v - prev[i]); prev[i] = prev[i] > v ? Math.max(v, prev[i] - 2.5) : v; }
+    up /= 198;
+    if (rms > .008 && up > .9 + avgFlux * 1.4 && ms - lastBeat > 190) { danceBeat(Math.min(1, rms * 6)); mood(); }
+    avgFlux += (Math.min(up, 2.5) - avgFlux) * .06;
+    for (let i = 0; i < 21; i++) {
+      const j = Math.round(2 * 1.24 ** i), v = Math.max(0, Math.min(1, ((bins[Math.min(j, bins.length - 1)] || -100) + 85) / 60));
+      spectrum[i] += (v - spectrum[i]) * (v > spectrum[i] ? .5 : .12);
+    }
+    return;
+  }
+  if (ms < deaf || !stream || ms - lastPitchAt < 45) return;
+  lastPitchAt = ms;
+  const f = detectPitch(wave, ctx.sampleRate);
+  if (!f) { if (ms - S.heard > 250) { recent = []; S.okSince = 0; } if (ms - S.heard > 1800 && S.cents !== null) { S.cents = null; S.wasOk = false; if (S.locked < 0) S.active = -1; show(); } return; }
+  hear(f, ms);
+}
+
+function hear(f, ms) {
+  const notes = cur().n, off = notes.map(n => 1200 * Math.log2(f / hz(n)));
+  let i = S.locked;
+  if (i < 0) i = off.reduce((b, c, k) => Math.abs(c) < Math.abs(off[b]) ? k : b, 0);
+  if (i !== S.active) { recent = []; S.okSince = 0; S.wasOk = false; }
+  S.active = i;
+  recent.push(off[i]); if (recent.length > 5) recent.shift();
+  if (recent.length < 3) return;
+  const c = [...recent].sort((a, b) => a - b)[recent.length >> 1];
+  S.cents = S.cents === null || Math.abs(c - S.cents) > 30 ? c : S.cents + (c - S.cents) * .4;
+  S.heard = ms;
+  if (Math.abs(S.cents) <= 5) {
+    S.okSince ||= ms;
+    if (!S.wasOk && ms - S.okSince > 400) {
+      S.wasOk = true; const fresh = !S.done.has(i); S.done.add(i);
+      const all = fresh && S.done.size === notes.length;
+      cheer(all ? 26 : 7); if (all) S.party = ms + 6000;
+    }
+  } else if (Math.abs(S.cents) > 8) { S.okSince = 0; S.wasOk = false; }
+  show();
+}
+
+/* ---------- Anzeige ---------- */
+const put = (id, s) => { const el = $(id); if (el.textContent !== s) el.textContent = s; };
+let hint = "";
+function show() {
+  const T = cur();
+  [...$("strings").children].forEach((b, i) => { b.classList.toggle("on", i === S.active); b.classList.toggle("done", S.done.has(i)); });
+  T.n.forEach((_, i) => $("peg" + i)?.querySelector(".peg").classList.toggle("on", i === S.active));
+  $("mic").setAttribute("aria-pressed", !!stream); put("mic", stream ? "Mikro aus" : "Mikro an");
+  $("auto").setAttribute("aria-pressed", S.locked < 0);
+  $("demo").setAttribute("aria-pressed", !!demoTimer); put("demo", demoTimer ? "Musik stoppen" : "Beispielmusik");
+  if (S.mode === "dance") return mood();
+  put("note", S.active < 0 ? "♪" : T.l[S.active]);
+  if (S.cents !== null) {
+    const c = Math.round(S.cents), a = Math.abs(c);
+    if (S.locked < 0 && a > 250) { put("say", "Welche Saite ist das?"); put("sub", "Tippe sie unten an, dann helfe ich dir."); return; }
+    if (S.done.size === T.n.length && S.wasOk) put("say", "Alles gestimmt!");
+    else put("say", a <= 5 ? "Passt genau!" : c < 0 ? (a > 25 ? "Viel zu tief" : "Bisschen zu tief") : (a > 25 ? "Viel zu hoch" : "Bisschen zu hoch"));
+    put("sub", `${c > 0 ? "+" : c < 0 ? "−" : ""}${a} Cent${a <= 5 ? "" : c < 0 ? ", Saite fester drehen" : ", Saite lockerer drehen"}`);
+  } else if (hint) { put("say", hint[0]); put("sub", hint[1]); }
+  else if (S.locked >= 0) { put("say", `${T.l[S.locked]}-Saite`); put("sub", stream ? "So soll sie klingen. Jetzt du!" : "So soll sie klingen."); }
+  else if (stream) { put("say", "Zupf eine Saite!"); put("sub", "Immer nur eine, dann höre ich sie gut."); }
+  else { put("say", "Wollen wir stimmen?"); put("sub", "Mikro an und eine Saite zupfen."); }
+}
+function mood() {
+  if (S.mode !== "dance") return;
+  if (hint) { put("say", hint[0]); put("sub", hint[1]); return; }
+  if (!stream && !demoTimer) { put("say", "Spiel was, ich tanze!"); put("sub", "Mikro an und loslegen."); return; }
+  if (performance.now() - lastBeat > 2500) { put("say", "Ich bin bereit!"); put("sub", "Je lauter du spielst, desto wilder tanze ich."); return; }
+  put("say", ["Links, rechts!", "Und hüpfen!", "Bein hoch!", "Und drehen!"][Math.floor(beats / 8) % 4]);
+  put("sub", "Je lauter du spielst, desto wilder tanze ich.");
+}
+setInterval(mood, 1000);
+
+function build() {
+  root.dataset.inst = S.inst; root.dataset.mode = S.mode;
+  document.querySelectorAll("[data-i]").forEach(b => b.setAttribute("aria-pressed", b.dataset.i === S.inst));
+  document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === S.mode));
+  $("tuning").replaceChildren(...TUNINGS[S.inst].map((t, i) => new Option(t.name, i, false, i === S.tuning)));
+  $("strings").replaceChildren(...cur().l.map((l, i) => {
+    const b = document.createElement("button"); b.textContent = l; b.setAttribute("aria-label", `${l}-Saite anhören und stimmen`);
+    b.onclick = () => {
+      audio(); hint = ""; S.locked = S.active = i; S.cents = null; S.wasOk = false; S.okSince = 0; recent = [];
+      live.forEach(s => s.stop()); play(cur().n[i]); pluck = 1; deaf = performance.now() + 2100; puff("note", 2); show();
+    };
+    return b;
+  }));
+  drawFigure(); show();
+}
+function reset() { S.locked = S.active = -1; S.cents = null; S.wasOk = false; S.okSince = 0; S.party = 0; recent = []; S.done.clear(); }
+
+/* ---------- Bedienung ---------- */
+function micOff() { stream?.getTracks().forEach(t => t.stop()); micNode?.disconnect(); stream = micNode = null; S.cents = null; if (S.locked < 0) S.active = -1; show(); }
+function demoOff() { clearTimeout(demoTimer); demoTimer = 0; live.forEach(s => s.stop()); }
+let asking = false;
+$("mic").onclick = async () => {
+  hint = "";
+  if (stream) return micOff();
+  if (asking) return;
+  asking = true; demoOff(); audio();
+  try {
+    if (!navigator.mediaDevices) throw new DOMException("", "NotAllowedError");
+    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    audio(); micNode = ctx.createMediaStreamSource(stream); micNode.connect(ear); micNode.connect(flux);
+    stream.getTracks()[0].onended = micOff;
+  } catch (e) {
+    hint = e.name === "NotFoundError" ? ["Kein Mikro gefunden", "Schließ eins an oder nutze die Töne zum Vergleichen."]
+      : ["Ich darf nicht zuhören", "Erlaube das Mikro. In der Claude-App geht es nicht, öffne den Link dann in Safari."];
+  }
+  asking = false; show();
+};
+$("auto").onclick = () => { hint = ""; S.locked = S.active = -1; S.cents = null; show(); };
+$("tuning").onchange = e => { S.tuning = +e.target.value; reset(); store(); build(); };
+document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => {
+  if (S.inst === b.dataset.i) return;
+  const again = !!demoTimer; demoOff(); S.inst = b.dataset.i; S.tuning = 0; reset(); store(); build(); P.hop.v = calm.matches ? 0 : -380; P.sq.v = -2; if (again) demoOn();
+});
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { S.mode = b.dataset.m; hint = ""; demoOff(); S.cents = null; S.wasOk = false; S.party = 0; if (S.locked < 0) S.active = -1; lastBeat = 0; turn = turnGoal = 0; build(); });
+
+const SONG = {guitar:[[43,47,50,55,59,67],[40,47,52,55,59,64],[48,52,55,60,64],[50,57,62,66]], uke:[[67,60,64,72],[69,60,64,69],[69,60,65,69],[67,62,67,71]]};
+function demoOn() {
+  audio(); let bar = 0, at = ctx.currentTime + .1; const eighth = 60 / 104 / 2;
+  const next = () => {
+    const chord = SONG[S.inst][bar++ % 4];
+    [0, 2, 3, 5, 6, 7].forEach(k => (k % 2 ? [...chord].reverse() : chord).forEach((m, j) => play(m, at + k * eighth + j * .011, (k % 2 ? .13 : .22))));
+    at += eighth * 8; demoTimer = setTimeout(next, Math.max(0, (at - ctx.currentTime - .3) * 1000));
+  };
+  next();
+}
+$("demo").onclick = () => { hint = ""; if (demoTimer) demoOff(); else { if (stream) micOff(); demoOn(); } show(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) { demoOff(); if (stream) micOff(); show(); } });
+
+/* ---------- Start ---------- */
+function start(d) {
+  let s = {}; try { s = JSON.parse(localStorage.getItem("pluckaboo")) || {}; } catch {}
+  s = {...s, ...d};
+  if (TUNINGS[s.inst]) S.inst = s.inst;
+  if (TUNINGS[S.inst][s.tuning]) S.tuning = s.tuning;
+  if (s.mode === "dance") S.mode = "dance";
+  (s.done || []).forEach(i => S.done.add(i));
+  build(); requestAnimationFrame(frame);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({inst:S.inst, tuning:S.tuning, mode:S.mode, done:[...S.done]}));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+</script>
+</body>
+</html>
