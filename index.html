@@ -380,6 +380,7 @@ function audio() {
     wave = new Float32Array(ear.fftSize); bins = new Float32Array(flux.frequencyBinCount); prev = new Float32Array(bins.length).fill(-100);
     if (stream) { micNode = ctx.createMediaStreamSource(stream); micNode.connect(ear); micNode.connect(flux); }
     const mine = ctx, t0 = ctx.currentTime;
+    mine.onstatechange = () => { if (ctx === mine && !document.hidden && mine.state !== "running" && mine.state !== "closed") mine.resume().catch(() => {}); };   // z. B. nach einem Anruf
     setTimeout(() => { if (ctx === mine && !document.hidden && mine.currentTime === t0) { micOff(); demoOff(); closeAudio(); hint = W.stuck; show(); } }, 2500);
   }
   if (ctx.state !== "running") ctx.resume().catch(() => {});
