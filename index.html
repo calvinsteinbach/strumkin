@@ -132,6 +132,7 @@ const TEXT = {
     danceHello:["Spiel was, ich tanze!", "Mikro an und loslegen."], ready:"Ich bin bereit!", louder:"Je lauter du spielst, desto wilder tanze ich.",
     moves:["Links, rechts!", "Und hüpfen!", "Bein hoch!", "Und drehen!"],
     noMic:["Kein Mikro gefunden", "Schließ eins an oder nutze die Töne zum Vergleichen."],
+    micFail:["Das Mikro startet nicht", "Schließ die App ganz und öffne sie neu."], stuck:["Der Ton hängt", "Schließ die App ganz und öffne sie neu."],
     denied:["Ich darf nicht zuhören", window.claude ? "Erlaube das Mikro. In der Claude-App geht es nicht, öffne den Link dann in Safari." : "Erlaube das Mikro in den Einstellungen deines Browsers und tippe noch mal."]},
   en: {guitar:"Guitar", uke:"Ukulele", tune:"Tune", dance:"Dance", flat:"too low", sharp:"too high",
     scene:"Dancing character that shows whether your string is in tune", strings:"Strings", tuning:"Tuning", mode:"Mode",
@@ -145,6 +146,7 @@ const TEXT = {
     danceHello:["You play, I'll dance!", "Turn the mic on and go."], ready:"I'm ready!", louder:"The louder you play, the wilder I dance.",
     moves:["Left, right!", "And jump!", "Kick it!", "And spin!"],
     noMic:["No microphone found", "Plug one in, or tune by ear with the tones."],
+    micFail:["The mic won't start", "Close the app completely and open it again."], stuck:["The sound is stuck", "Close the app completely and open it again."],
     denied:["I'm not allowed to listen", window.claude ? "Please allow the mic. It doesn't work in the Claude app, so open the link in Safari." : "Allow the microphone in your browser settings, then tap again."]},
 };
 const LANG = /^#(de|en)$/.test(location.hash) ? location.hash.slice(1) : /^de/i.test(navigator.language) ? "de" : "en";
@@ -172,7 +174,7 @@ function detectPitch(buf, rate) {
   const n = buf.length, maxLag = Math.min(n >> 1, Math.floor(rate / 60)), minLag = Math.floor(rate / 1000);
   let e = 0;
   for (let i = 0; i < n; i++) e += buf[i] * buf[i];
-  if (Math.sqrt(e / n) < 0.004) return 0;
+  if (Math.sqrt(e / n) < 0.002) return 0;
   const d = new Float32Array(maxLag + 1);
   let m = 2 * e;
   d[0] = 1;
@@ -365,17 +367,27 @@ function frame(ms) {
 /* ---------- Audio ---------- */
 let ctx, ear, flux, out, stream = null, micNode = null, demoTimer = 0, deaf = 0, lastPitchAt = 0, avgFlux = 0, prev, recent = [];
 let wave, bins;
+function session(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} }
 function audio() {
+  if (ctx && ctx.state !== "running" && ctx.state !== "suspended") closeAudio();   // iOS: "interrupted" erholt sich oft nicht
   if (!ctx) {
+    if (!stream) session("playback");  // hörbar trotz Stummschalter; das Mikro braucht "play-and-record"
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     ear = ctx.createAnalyser(); ear.fftSize = 4096;
     flux = ctx.createAnalyser(); flux.fftSize = 1024; flux.smoothingTimeConstant = 0;
     out = ctx.createGain(); out.gain.value = .6; out.connect(ctx.destination); out.connect(ear); out.connect(flux);
+    const mute = ctx.createGain(); mute.gain.value = 0; ear.connect(mute); flux.connect(mute); mute.connect(ctx.destination);
     wave = new Float32Array(ear.fftSize); bins = new Float32Array(flux.frequencyBinCount); prev = new Float32Array(bins.length).fill(-100);
+    if (stream) { micNode = ctx.createMediaStreamSource(stream); micNode.connect(ear); micNode.connect(flux); }
+    const mine = ctx, t0 = ctx.currentTime;
+    setTimeout(() => { if (ctx === mine && !document.hidden && mine.currentTime === t0) { micOff(); demoOff(); closeAudio(); hint = W.stuck; show(); } }, 2500);
   }
-  try { if (navigator.audioSession) navigator.audioSession.type = stream ? "play-and-record" : "playback"; } catch {}
-  if (ctx.state !== "running") ctx.resume();
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
   return ctx;
+}
+function closeAudio() {                // immer frisch anfangen statt einen eingeschlafenen Kontext zu wecken
+  const old = ctx; ctx = micNode = null; live.clear(); pluck = 0;
+  try { old?.close()?.catch?.(() => {}); } catch {}
 }
 const tones = {};
 function tone(midi) {                 // gezupfter Ton aus exakt gestimmten Obertönen
@@ -407,7 +419,7 @@ function listen(ms) {
     let up = 0;
     for (let i = 2; i < 200; i++) { const v = Math.max(-85, bins[i]); up += Math.max(0, v - prev[i]); prev[i] = prev[i] > v ? Math.max(v, prev[i] - 2.5) : v; }
     up /= 198;
-    if (rms > .008 && up > .9 + avgFlux * 1.4 && ms - lastBeat > 190) { danceBeat(Math.min(1, rms * 6)); mood(); }
+    if (rms > .004 && up > .9 + avgFlux * 1.4 && ms - lastBeat > 190) { danceBeat(Math.min(1, rms * 6)); mood(); }
     avgFlux += (Math.min(up, 2.5) - avgFlux) * .06;
     for (let i = 0; i < 21; i++) {
       const j = Math.round(2 * 1.24 ** i), v = Math.max(0, Math.min(1, ((bins[Math.min(j, bins.length - 1)] || -100) + 85) / 60));
@@ -499,23 +511,31 @@ function build() {
 function reset() { S.locked = S.active = -1; S.cents = null; S.wasOk = false; S.okSince = 0; S.party = 0; recent = []; S.done.clear(); }
 
 /* ---------- Bedienung ---------- */
-function micOff() { stream?.getTracks().forEach(t => t.stop()); micNode?.disconnect(); stream = micNode = null; S.cents = null; if (S.locked < 0) S.active = -1; show(); }
-function demoOff() { clearTimeout(demoTimer); demoTimer = 0; live.forEach(s => s.stop()); }
-let asking = false;
+function micOff() {
+  if (!stream) return;
+  stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; closeAudio();
+  S.cents = null; if (S.locked < 0) S.active = -1; show();
+}
+function demoOff() { clearTimeout(demoTimer); demoTimer = 0; live.forEach(s => { try { s.stop(); } catch {} }); }
+let asking = 0, ticket = 0;            // asking verfällt, falls iOS nie antwortet
 $("mic").onclick = async () => {
   hint = "";
   if (stream) return micOff();
-  if (asking) return;
-  asking = true; demoOff(); audio();
+  if (asking && performance.now() - asking < 8000) return;
+  asking = performance.now(); const mine = ++ticket;
+  demoOff(); closeAudio(); session("play-and-record");   // muss vor getUserMedia stehen, sonst lehnt Safari ab
   try {
     if (!navigator.mediaDevices) throw new DOMException("", "NotAllowedError");
-    stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
-    audio(); micNode = ctx.createMediaStreamSource(stream); micNode.connect(ear); micNode.connect(flux);
+    const got = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    if (mine !== ticket || document.hidden) { got.getTracks().forEach(t => t.stop()); if (mine === ticket) asking = 0; return; }
+    stream = got; audio();
     stream.getTracks()[0].onended = micOff;
   } catch (e) {
-    hint = e.name === "NotFoundError" ? W.noMic : W.denied;
+    if (mine !== ticket) return;
+    stream?.getTracks().forEach(t => t.stop()); stream = null; closeAudio();
+    hint = e.name === "NotFoundError" ? W.noMic : e.name === "NotAllowedError" ? W.denied : [W.micFail[0], `${W.micFail[1]} (${e.name})`];
   }
-  asking = false; show();
+  asking = 0; show();
 };
 $("auto").onclick = () => { hint = ""; S.locked = S.active = -1; S.cents = null; show(); };
 $("tuning").onchange = e => { S.tuning = +e.target.value; reset(); store(); build(); };
@@ -536,7 +556,9 @@ function demoOn() {
   next();
 }
 $("demo").onclick = () => { hint = ""; if (demoTimer) demoOff(); else { if (stream) micOff(); demoOn(); } show(); };
-document.addEventListener("visibilitychange", () => { if (document.hidden) { demoOff(); if (stream) micOff(); show(); } });
+const sleep = () => { demoOff(); micOff(); closeAudio(); asking = 0; show(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) sleep(); });
+addEventListener("pagehide", sleep);
 
 /* ---------- Start ---------- */
 function start(d) {
